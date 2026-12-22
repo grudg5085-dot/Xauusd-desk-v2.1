@@ -3,327 +3,381 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>XAUUSD Desk v2.2 — Live & Chart</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>XAUUSD Desk v3 — 5-Agen Hard-Gate &amp; Risk Math</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
-    body { background: #0b0f19; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; }
-    .card { background: #111827; border: 1px solid #1f2937; border-radius: 14px; }
-    input, select { background: #0f172a; border: 1px solid #334155; color: #f8fafc; border-radius: 8px; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #070d18;
+      color: #e2e8f0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 16px;
+    }
+    .subcard {
+      background: #09101d;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+    }
+    .inp {
+      background: #0a1222;
+      border: 1px solid #26354d;
+      border-radius: 10px;
+      color: #f8fafc;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .inp:focus {
+      outline: none;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18);
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 0.45;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(24px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 50;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
   </style>
 </head>
-<body class="p-3 max-w-md mx-auto space-y-3 pb-10">
+<body class="min-h-screen antialiased pb-10">
+  <div class="max-w-md mx-auto px-3.5 pt-3.5 space-y-3.5">
 
-  <!-- Header & Sesi WIB -->
-  <div class="card p-4 space-y-2">
-    <div class="flex justify-between items-center">
+    <!-- Header -->
+    <header class="flex items-center justify-between gap-2 px-1">
       <div>
-        <h1 class="text-lg font-bold text-amber-400">XAUUSD Desk v2.2</h1>
-        <p class="text-xs text-slate-400">Live Gold-API + TradingView + Auto-Zone</p>
+        <div class="flex items-center gap-2">
+          <h1 class="text-base font-extrabold tracking-tight text-white">XAUUSD Desk <span class="text-amber-400">v3</span></h1>
+          <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">Hard-Gate</span>
+        </div>
+        <p id="wibClock" class="text-[11px] text-slate-400 mt-0.5">Memuat waktu WIB...</p>
       </div>
-      <span id="sessionBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-900/60 text-emerald-300 border border-emerald-700/50">Memuat...</span>
-    </div>
-    <div class="flex justify-between text-xs text-slate-300 pt-1 border-t border-slate-800">
-      <span id="wibClock">--:--:-- WIB</span>
-      <span id="apiStatus" class="text-amber-300">Menghubungkan live...</span>
-    </div>
+      <span id="sessionBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-200 border border-slate-700 whitespace-nowrap">Sesi...</span>
+    </header>
+
+    <!-- Shortcut TradingView & Collapsible Chart -->
+    <section class="card p-3 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-xs font-bold text-slate-100 truncate">TradingView • OANDA:XAUUSD</span>
+          <div class="flex items-center gap-1" id="tvTfGroup">
+            <button type="button" data-tf="5" class="tv-tf text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700">5m</button>
+            <button type="button" data-tf="15" class="tv-tf text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40">15m</button>
+            <button type="button" data-tf="60" class="tv-tf text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700">1H</button>
+            <button type="button" data-tf="240" class="tv-tf text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700">4H</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <a href="https://www.tradingview.com/chart/?symbol=OANDA%3AXAUUSD" target="_blank" rel="noopener noreferrer" class="text-[10px] font-semibold px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 whitespace-nowrap">Buka TV ↗</a>
+          <button id="toggleTvBtn" type="button" class="text-[10px] font-semibold px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 whitespace-nowrap">Sembunyikan</button>
+        </div>
+      </div>
+      <div id="tvWrap" class="relative h-72 w-full rounded-xl overflow-hidden border border-slate-800 bg-[#09101d]">
+        <div id="tvContainer" class="h-full w-full"></div>
+      </div>
+    </section>
+
+    <!-- 1. Harga Live & Zona -->
+    <section class="card p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-[11px] font-bold tracking-wider uppercase text-slate-400">1. Harga Live &amp; Zona Acuan</h2>
+        <span id="calibratedLabel" class="text-[11px] font-medium text-sky-400">Broker: $3609.87</span>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5">
+        <div>
+          <label for="livePrice" class="block text-[11px] text-slate-400 mb-1">Harga Live ($)</label>
+          <input id="livePrice" type="number" step="0.01" value="3609.87" class="inp w-full px-2.5 py-2 text-sm font-bold text-amber-400" />
+        </div>
+        <div>
+          <label for="mtOffset" class="block text-[11px] text-slate-400 mb-1">Kalibrasi (±)</label>
+          <input id="mtOffset" type="number" step="0.1" value="0" class="inp w-full px-2.5 py-2 text-sm font-semibold" />
+        </div>
+        <div>
+          <label for="spread" class="block text-[11px] text-slate-400 mb-1">Spread ($)</label>
+          <input id="spread" type="number" step="0.05" min="0" value="0.30" class="inp w-full px-2.5 py-2 text-sm font-semibold text-sky-300" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Support Zone ($)</label>
+          <div class="grid grid-cols-2 gap-1.5">
+            <input id="supLow" type="number" step="0.5" value="3600" class="inp w-full px-2 py-1.5 text-xs font-medium" aria-label="Support bawah" />
+            <input id="supHigh" type="number" step="0.5" value="3605" class="inp w-full px-2 py-1.5 text-xs font-medium" aria-label="Support atas" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] text-slate-400 mb-1">Resist Zone ($)</label>
+          <div class="grid grid-cols-2 gap-1.5">
+            <input id="resLow" type="number" step="0.5" value="3615" class="inp w-full px-2 py-1.5 text-xs font-medium" aria-label="Resist bawah" />
+            <input id="resHigh" type="number" step="0.5" value="3620" class="inp w-full px-2 py-1.5 text-xs font-medium" aria-label="Resist atas" />
+          </div>
+        </div>
+      </div>
+
+      <div class="subcard p-3 space-y-1.5 text-xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-slate-400">Status Zona:</span>
+          <span id="zoneStatus" class="font-bold text-rose-400">BREAKDOWN &lt; $3625</span>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-slate-400">Support / Resist:</span>
+          <span id="zoneBounds" class="font-medium text-slate-200">S: 3600–3605 | R: 3615–3620</span>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-slate-400">Arah Acuan:</span>
+          <span id="zoneBias" class="font-bold text-amber-400">SELL / Retest $3615–$3620</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Setup & Risk Math -->
+    <section class="card p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-[11px] font-bold tracking-wider uppercase text-slate-400">2. Setup &amp; Risk Math</h2>
+        <button id="fillZoneBtn" type="button" class="text-xs font-semibold text-sky-400 hover:text-sky-300 underline decoration-sky-400/50 underline-offset-2">Isi dari Zona</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5">
+        <div>
+          <label for="direction" class="block text-[11px] text-slate-400 mb-1">Arah</label>
+          <select id="direction" class="inp w-full px-2.5 py-2 text-sm font-semibold">
+            <option value="SELL" selected>SELL</option>
+            <option value="BUY">BUY</option>
+          </select>
+        </div>
+        <div>
+          <label for="lot" class="block text-[11px] text-slate-400 mb-1">Lot</label>
+          <input id="lot" type="number" step="0.01" min="0.01" value="0.01" class="inp w-full px-2.5 py-2 text-sm font-semibold" />
+        </div>
+        <div>
+          <label for="balance" class="block text-[11px] text-slate-400 mb-1">Modal ($)</label>
+          <input id="balance" type="number" step="10" min="10" value="1000" class="inp w-full px-2.5 py-2 text-sm font-semibold" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5">
+        <div>
+          <label for="setupType" class="block text-[11px] text-slate-400 mb-1">Struktur</label>
+          <select id="setupType" class="inp w-full px-2 py-2 text-xs font-semibold">
+            <option value="WITH" selected>With-Trend</option>
+            <option value="COUNTER">Counter-Trend</option>
+          </select>
+        </div>
+        <div>
+          <label for="targetRiskPct" class="block text-[11px] text-slate-400 mb-1">Target Risk (%)</label>
+          <input id="targetRiskPct" type="number" step="0.05" min="0.1" max="2.0" value="0.50" class="inp w-full px-2.5 py-2 text-sm font-semibold" />
+        </div>
+        <div>
+          <label for="dailyTrades" class="block text-[11px] text-slate-400 mb-1">Trade Hari Ini</label>
+          <select id="dailyTrades" class="inp w-full px-2.5 py-2 text-sm font-semibold">
+            <option value="0" selected>0 / 3</option>
+            <option value="1">1 / 3</option>
+            <option value="2">2 / 3</option>
+            <option value="3">3 / 3 (Max)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5">
+        <div>
+          <label for="entry" class="block text-[11px] text-slate-400 mb-1">Entry</label>
+          <input id="entry" type="number" step="0.1" value="3600.00" class="inp w-full px-2.5 py-2 text-sm font-semibold" />
+        </div>
+        <div>
+          <label for="sl" class="block text-[11px] text-slate-400 mb-1">SL</label>
+          <input id="sl" type="number" step="0.1" value="3605.00" class="inp w-full px-2.5 py-2 text-sm font-semibold text-rose-400" />
+        </div>
+        <div>
+          <label for="tp" class="block text-[11px] text-slate-400 mb-1">TP</label>
+          <input id="tp" type="number" step="0.1" value="3590.00" class="inp w-full px-2.5 py-2 text-sm font-semibold text-emerald-400" />
+        </div>
+      </div>
+
+      <!-- Order Type & Zone Warning Banner -->
+      <div id="orderBanner" class="rounded-xl px-3 py-2 text-xs border flex items-start gap-2 bg-amber-500/10 border-amber-500/30 text-amber-200">
+        <span class="font-bold shrink-0">⚠</span>
+        <span id="orderBannerText">Menganalisis tipe order...</span>
+      </div>
+
+      <!-- Quick Math Fixes -->
+      <div class="grid grid-cols-2 gap-2">
+        <button id="autoLotBtn" type="button" class="text-[11px] font-semibold py-2 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">Pakai Auto-Lot</button>
+        <button id="fixTpBtn" type="button" class="text-[11px] font-semibold py-2 px-2.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 transition">Fix TP Net ≥ 1:2.00</button>
+      </div>
+
+      <!-- Gross vs Net Readout -->
+      <div class="subcard p-3 space-y-2.5">
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div>
+            <div class="text-[10px] text-slate-400 uppercase tracking-wide">Risiko Net</div>
+            <div id="netRiskVal" class="text-sm font-extrabold text-rose-400 mt-0.5">$5.30</div>
+            <div id="netRiskSub" class="text-[10px] text-slate-400">0.53% | G: $5.00</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-slate-400 uppercase tracking-wide">Target Net</div>
+            <div id="netRewardVal" class="text-sm font-extrabold text-emerald-400 mt-0.5">$9.70</div>
+            <div id="netRewardSub" class="text-[10px] text-slate-400">G: $10.00</div>
+          </div>
+          <div>
+            <div class="text-[10px] text-slate-400 uppercase tracking-wide">RR Net</div>
+            <div id="netRrVal" class="text-sm font-extrabold text-amber-400 mt-0.5">1:1.83</div>
+            <div id="netRrSub" class="text-[10px] text-slate-400">G: 1:2.00</div>
+          </div>
+        </div>
+
+        <div class="border-t border-slate-800 pt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+          <div class="flex justify-between">
+            <span class="text-slate-400">Tipe Order:</span>
+            <span id="orderTypeVal" class="font-semibold text-slate-100">SELL Stop</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Auto-Lot:</span>
+            <span id="autoLotVal" class="font-semibold text-sky-300">0.00</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Jarak SL:</span>
+            <span id="slDistVal" class="font-semibold text-slate-200">$5.00 (16.7× sp)</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">TP1 (50%):</span>
+            <span id="tp1Val" class="font-semibold text-emerald-300">$3591.75</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Ceklis SOP -->
+    <section class="card p-4 space-y-2.5">
+      <h2 class="text-[11px] font-bold tracking-wider uppercase text-slate-400">3. Ceklis SOP (4 Poin)</h2>
+      <div class="space-y-2 text-xs">
+        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+          <input id="sopNews" type="checkbox" checked class="w-4 h-4 accent-amber-400 rounded" />
+          <span>Bebas berita USD ±30 menit</span>
+        </label>
+        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+          <input id="sopHtf" type="checkbox" checked class="w-4 h-4 accent-amber-400 rounded" />
+          <span>Selaras Struktur HTF / Flip Zone</span>
+        </label>
+        <label class="flex items-center gap-2.5 cursor-pointer select-none">
+          <input id="sopLtf" type="checkbox" checked class="w-4 h-4 accent-amber-400 rounded" />
+          <span>Konfirmasi LTF (Sweep / BOS / FVG)</span>
+        </label>
+        <div class="flex items-center gap-2.5">
+          <span id="sopRiskIcon" class="w-4 h-4 rounded flex items-center justify-center text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0">!</span>
+          <span id="sopRiskLabel" class="text-slate-200">RR Net ≥ 1:2.00 &amp; Risiko Net ≤ batas</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Putusan 5 Agen -->
+    <section id="verdictCard" class="card p-4 space-y-3 border-amber-500/50">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-[11px] font-bold tracking-wider uppercase text-slate-300">Putusan 5 Agen (Risk-Gate)</h2>
+        <span id="verdictBadge" class="text-xs font-extrabold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">WAIT</span>
+      </div>
+
+      <p id="verdictSummary" class="text-xs leading-relaxed text-slate-200"></p>
+      <ul id="verdictReasons" class="space-y-1 text-[11px] text-slate-300 list-disc pl-4"></ul>
+
+      <div class="pt-1 space-y-2">
+        <button id="copyPromptBtn" type="button" class="w-full py-2.5 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-bold text-xs border border-amber-500/35 transition">
+          Salin Prompt Analisis 5 Agen
+        </button>
+        <button id="saveJournalBtn" type="button" class="w-full py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 transition">
+          Simpan ke Jurnal Lokal
+        </button>
+      </div>
+    </section>
+
+    <!-- Jurnal Tersimpan -->
+    <section class="card p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-[11px] font-bold tracking-wider uppercase text-slate-400">Jurnal Lokal (<span id="journalCount">0</span>)</h2>
+        <button id="clearJournalBtn" type="button" class="text-[11px] text-slate-400 hover:text-rose-400 transition">Hapus Semua</button>
+      </div>
+      <div id="journalList" class="space-y-2 text-xs text-slate-400">
+        <p class="text-[11px] italic">Belum ada setup tersimpan.</p>
+      </div>
+    </section>
   </div>
 
-  <!-- Chart TradingView Live -->
-  <div class="card overflow-hidden">
-    <div class="px-3 py-2 border-b border-slate-800 flex justify-between items-center">
-      <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Chart Live (XAUUSD M15)</span>
-      <span class="text-[10px] text-emerald-400">● TradingView</span>
-    </div>
-    <div class="tradingview-widget-container" style="height:300px;width:100%;">
-      <div id="tv_chart" style="height:100%;width:100%;"></div>
-      <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
-      <script type="text/javascript">
-        new TradingView.widget({
-          "autosize": true,
-          "symbol": "OANDA:XAUUSD",
-          "interval": "15",
-          "timezone": "Asia/Jakarta",
-          "theme": "dark",
-          "style": "1",
-          "locale": "id",
-          "toolbar_bg": "#111827",
-          "enable_publishing": false,
-          "hide_top_toolbar": false,
-          "save_image": false,
-          "container_id": "tv_chart"
-        });
-      </script>
-    </div>
-  </div>
-
-  <!-- Harga Live & Kalibrasi MT -->
-  <div class="card p-4 space-y-3">
-    <div class="flex justify-between items-center">
-      <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">1. Price Feed & Zona Dinamis</span>
-      <button onclick="fetchLivePrice()" class="text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1 rounded-lg">↻ Live</button>
-    </div>
-    <div class="grid grid-cols-2 gap-2">
-      <div>
-        <label class="text-[11px] text-slate-400">Harga Live ($)</label>
-        <input id="livePrice" type="number" step="0.01" value="3592.60" class="w-full p-2 text-sm font-bold text-amber-300" oninput="syncLiveZone()" />
-      </div>
-      <div>
-        <label class="text-[11px] text-slate-400">Kalibrasi MT (+/-)</label>
-        <input id="mtOffset" type="number" step="0.01" value="0" class="w-full p-2 text-sm" oninput="syncLiveZone()" />
-      </div>
-    </div>
-    <div id="zoneBox" class="p-3 rounded-lg bg-slate-900 border border-slate-700 text-xs space-y-1">
-      <div class="flex justify-between">
-        <span class="text-slate-400">Status Zona:</span>
-        <span id="zoneStatus" class="font-bold text-rose-400">-</span>
-      </div>
-      <div class="flex justify-between">
-        <span class="text-slate-400">Support / Resist Terdekat:</span>
-        <span id="zoneLevels" class="font-mono text-slate-200">-</span>
-      </div>
-      <div class="flex justify-between">
-        <span class="text-slate-400">Arah Acuan:</span>
-        <span id="zoneBias" class="font-bold text-amber-300">-</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Setup & Risk Gatekeeper -->
-  <div class="card p-4 space-y-3">
-    <div class="flex justify-between items-center">
-      <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">2. Setup & Risk Math</span>
-      <button onclick="applyAutoSetup()" class="text-[11px] text-sky-400 underline">Isi dari Zona</button>
-    </div>
-    <div class="grid grid-cols-3 gap-2">
-      <div>
-        <label class="text-[11px] text-slate-400">Arah</label>
-        <select id="direction" class="w-full p-2 text-sm font-semibold" onchange="evaluateAll()">
-          <option value="SELL" selected>SELL</option>
-          <option value="BUY">BUY</option>
-        </select>
-      </div>
-      <div>
-        <label class="text-[11px] text-slate-400">Lot</label>
-        <input id="lotSize" type="number" step="0.01" value="0.01" class="w-full p-2 text-sm" oninput="evaluateAll()" />
-      </div>
-      <div>
-        <label class="text-[11px] text-slate-400">Modal ($)</label>
-        <input id="balance" type="number" step="1" value="1000" class="w-full p-2 text-sm" oninput="evaluateAll()" />
-      </div>
-    </div>
-    <div class="grid grid-cols-3 gap-2">
-      <div>
-        <label class="text-[11px] text-slate-400">Entry</label>
-        <input id="entry" type="number" step="0.01" value="3600.00" class="w-full p-2 text-sm" oninput="evaluateAll()" />
-      </div>
-      <div>
-        <label class="text-[11px] text-slate-400">SL</label>
-        <input id="sl" type="number" step="0.01" value="3605.00" class="w-full p-2 text-sm text-rose-300" oninput="evaluateAll()" />
-      </div>
-      <div>
-        <label class="text-[11px] text-slate-400">TP</label>
-        <input id="tp" type="number" step="0.01" value="3590.00" class="w-full p-2 text-sm text-emerald-300" oninput="evaluateAll()" />
-      </div>
-    </div>
-    <div class="grid grid-cols-3 gap-2 text-center bg-slate-900 p-2.5 rounded-lg border border-slate-800">
-      <div>
-        <div class="text-[10px] text-slate-400">Risiko ($)</div>
-        <div id="riskUsd" class="text-sm font-bold text-rose-400">$5.00</div>
-      </div>
-      <div>
-        <div class="text-[10px] text-slate-400">Target ($)</div>
-        <div id="rewardUsd" class="text-sm font-bold text-emerald-400">$10.00</div>
-      </div>
-      <div>
-        <div class="text-[10px] text-slate-400">RR Ratio</div>
-        <div id="rrText" class="text-sm font-bold text-amber-300">1:2.00</div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Ceklis SOP -->
-  <div class="card p-4 space-y-2">
-    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">3. Ceklis SOP (4 Poin)</span>
-    <div class="space-y-2 text-xs">
-      <label class="flex items-center gap-2"><input type="checkbox" id="c1" checked onchange="evaluateAll()" class="w-4 h-4 accent-amber-400" /> Bebas berita USD ±30 menit</label>
-      <label class="flex items-center gap-2"><input type="checkbox" id="c2" checked onchange="evaluateAll()" class="w-4 h-4 accent-amber-400" /> Selaras Struktur HTF / Flip Zone</label>
-      <label class="flex items-center gap-2"><input type="checkbox" id="c3" checked onchange="evaluateAll()" class="w-4 h-4 accent-amber-400" /> Konfirmasi LTF (Sweep / BOS / FVG)</label>
-      <label class="flex items-center gap-2"><input type="checkbox" id="c4" checked onchange="evaluateAll()" class="w-4 h-4 accent-amber-400" /> RR minimal 1:2.00 & Risiko ≤ 1%</label>
-    </div>
-  </div>
-
-  <!-- Putusan & Stale Guard -->
-  <div id="verdictCard" class="card p-4 space-y-2 border-2 border-amber-500/60">
-    <div class="flex justify-between items-center">
-      <span class="text-xs font-semibold text-slate-400">PUTUSAN 5 AGEN</span>
-      <span id="verdictBadge" class="text-sm font-extrabold px-3 py-1 rounded-lg bg-amber-500/20 text-amber-300">WAIT</span>
-    </div>
-    <p id="verdictReason" class="text-xs text-slate-300 leading-relaxed"></p>
-    <button onclick="copyPrompt()" class="w-full mt-2 bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold text-xs py-2.5 rounded-lg border border-slate-700">
-      Salin Prompt Analisis 5 Agen
-    </button>
+  <!-- Toast -->
+  <div id="toast" class="toast bg-slate-900 border border-slate-700 text-slate-100 text-xs font-semibold px-4 py-2 rounded-full shadow-xl">
+    Tersalin!
   </div>
 
   <script>
-    const OLD_SUPPORT_LOW = 3625;
-    const OLD_SUPPORT_HIGH = 3640;
-    const MAX_ENTRY_DRIFT = 15;
-    let currentZone = {};
-
-    function updateClock() {
-      const now = new Date();
-      const wib = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Jakarta" }));
-      const h = wib.getHours();
-      const m = wib.getMinutes();
-      const pad = n => String(n).padStart(2, "0");
-      document.getElementById("wibClock").textContent = `${pad(h)}:${pad(m)}:${pad(wib.getSeconds())} WIB`;
-
-      let s = "Asian Range";
-      if (h >= 14 && h < 19) s = "London Session";
-      else if (h >= 19 && h < 23) s = "Overlap London–NY";
-      else if (h >= 23 || h < 4) s = "NY Late Session";
-      else if (h >= 4 && h < 6) s = "Rollover (Spread Lebar)";
-      document.getElementById("sessionBadge").textContent = s;
-    }
-
-    // Fetch harga live otomatis dari gold-api.com
-    async function fetchLivePrice() {
-      const statusEl = document.getElementById("apiStatus");
-      statusEl.textContent = "Mengambil harga live...";
-      statusEl.className = "text-amber-300";
-      try {
-        const res = await fetch("https://api.gold-api.com/price/XAU");
-        if (!res.ok) throw new Error("API gagal");
-        const data = await res.json();
-        if (data && data.price) {
-          document.getElementById("livePrice").value = Number(data.price).toFixed(2);
-          const now = new Date();
-          const pad = n => String(n).padStart(2, "0");
-          statusEl.textContent = `Live OK (${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())})`;
-          statusEl.className = "text-emerald-400";
-          syncLiveZone();
-        }
-      } catch (e) {
-        statusEl.textContent = "Gagal auto-fetch (isi manual)";
-        statusEl.className = "text-rose-400";
-      }
-    }
-
-    function syncLiveZone() {
-      const raw = parseFloat(document.getElementById("livePrice").value) || 0;
-      const offset = parseFloat(document.getElementById("mtOffset").value) || 0;
-      const price = Number((raw + offset).toFixed(2));
-
-      const supLow = Math.floor((price - 5) / 5) * 5;
-      const supHigh = supLow + 5;
-      const resLow = Math.ceil((price + 5) / 5) * 5;
-      const resHigh = resLow + 5;
-
-      let status = "";
-      let bias = "";
-      let suggestedDir = "SELL";
-
-      if (price < OLD_SUPPORT_LOW) {
-        status = `BREAKDOWN < $${OLD_SUPPORT_LOW}`;
-        bias = `SELL / Retest $${resLow}–$${resHigh}`;
-        suggestedDir = "SELL";
-      } else if (price <= OLD_SUPPORT_HIGH) {
-        status = `Support Lama $${OLD_SUPPORT_LOW}–$${OLD_SUPPORT_HIGH}`;
-        bias = "BUY (Konfirmasi M15)";
-        suggestedDir = "BUY";
-      } else {
-        status = `Premium > $${OLD_SUPPORT_HIGH}`;
-        bias = "WAIT / SELL di Supply";
-        suggestedDir = "SELL";
-      }
-
-      currentZone = { price, supLow, supHigh, resLow, resHigh, status, bias, suggestedDir };
-      document.getElementById("zoneStatus").textContent = status;
-      document.getElementById("zoneLevels").textContent = `S: ${supLow}-${supHigh} | R: ${resLow}-${resHigh}`;
-      document.getElementById("zoneBias").textContent = bias;
-
-      evaluateAll();
-    }
-
-    function applyAutoSetup() {
-      if (!currentZone.price) syncLiveZone();
-      const dir = currentZone.suggestedDir;
-      document.getElementById("direction").value = dir;
-      const entry = dir === "SELL" ? currentZone.resLow : currentZone.supHigh;
-      const sl = dir === "SELL" ? entry + 5 : entry - 5;
-      const tp = dir === "SELL" ? entry - 10 : entry + 10;
-      document.getElementById("entry").value = entry.toFixed(2);
-      document.getElementById("sl").value = sl.toFixed(2);
-      document.getElementById("tp").value = tp.toFixed(2);
-      evaluateAll();
-    }
-
-    function evaluateAll() {
-      const price = (parseFloat(document.getElementById("livePrice").value) || 0) + (parseFloat(document.getElementById("mtOffset").value) || 0);
-      const entry = parseFloat(document.getElementById("entry").value) || 0;
-      const sl = parseFloat(document.getElementById("sl").value) || 0;
-      const tp = parseFloat(document.getElementById("tp").value) || 0;
-      const lot = parseFloat(document.getElementById("lotSize").value) || 0.01;
-      const bal = parseFloat(document.getElementById("balance").value) || 1000;
-
-      const slDist = Math.abs(entry - sl);
-      const tpDist = Math.abs(tp - entry);
-      const riskUsd = slDist * (lot * 100);
-      const rewardUsd = tpDist * (lot * 100);
-      const rr = slDist > 0 ? tpDist / slDist : 0;
-      const riskPct = bal > 0 ? (riskUsd / bal) * 100 : 0;
-      const drift = Math.abs(entry - price);
-
-      document.getElementById("riskUsd").textContent = `$${riskUsd.toFixed(2)} (${riskPct.toFixed(2)}%)`;
-      document.getElementById("rewardUsd").textContent = `$${rewardUsd.toFixed(2)}`;
-      document.getElementById("rrText").textContent = `1:${rr.toFixed(2)}`;
-
-      const checks = ["c1", "c2", "c3", "c4"].filter(id => document.getElementById(id).checked).length;
-      const badge = document.getElementById("verdictBadge");
-      const reason = document.getElementById("verdictReason");
-      const card = document.getElementById("verdictCard");
-
-      if (drift > MAX_ENTRY_DRIFT) {
-        badge.textContent = "NO-GO";
-        badge.className = "text-sm font-extrabold px-3 py-1 rounded-lg bg-rose-500/20 text-rose-300";
-        card.className = "card p-4 space-y-2 border-2 border-rose-500/70";
-        reason.textContent = `VETO: Selisih Entry vs Live $${drift.toFixed(2)} (lebih dari batas $${MAX_ENTRY_DRIFT}). Klik "Isi dari Zona".`;
-      } else if (checks === 4 && rr >= 2 && riskPct <= 1.0) {
-        badge.textContent = "GO";
-        badge.className = "text-sm font-extrabold px-3 py-1 rounded-lg bg-emerald-500/20 text-emerald-300";
-        card.className = "card p-4 space-y-2 border-2 border-emerald-500/70";
-        reason.textContent = `SOP 4/4 terpenuhi, selisih Entry $${drift.toFixed(2)} aman, risiko ${riskPct.toFixed(2)}% sesuai aturan.`;
-      } else {
-        badge.textContent = "WAIT";
-        badge.className = "text-sm font-extrabold px-3 py-1 rounded-lg bg-amber-500/20 text-amber-300";
-        card.className = "card p-4 space-y-2 border-2 border-amber-500/60";
-        reason.textContent = `Ceklis SOP ${checks}/4. Tunggu konfirmasi LTF atau penyesuaian RR/risiko sebelum eksekusi.`;
-      }
-    }
-
-    function copyPrompt() {
-      const dir = document.getElementById("direction").value;
-      const entry = document.getElementById("entry").value;
-      const sl = document.getElementById("sl").value;
-      const tp = document.getElementById("tp").value;
-      const lot = document.getElementById("lotSize").value;
-      const rr = document.getElementById("rrText").textContent;
-      const live = document.getElementById("livePrice").value;
-      const txt = `Analisis cepat XAUUSD dengan 5 agen:
-- Harga Live: $${live} (Kalibrasi MT: ${document.getElementById("mtOffset").value})
-- Sesi: ${document.getElementById("wibClock").textContent} · ${document.getElementById("sessionBadge").textContent}
-- Posisi Zona: ${currentZone.status} (${currentZone.bias})
-- Setup: ${dir} | E: ${entry} | SL: ${sl} | TP: ${tp} | Lot: ${lot} | RR: ${rr}
-Beri risiko utama secara singkat dan akhiri dengan keputusan: GO / WAIT / NO-GO.`;
-      navigator.clipboard.writeText(txt);
-      alert("Prompt berhasil disalin!");
-    }
-
-    setInterval(updateClock, 1000);
-    setInterval(fetchLivePrice, 30000); // Auto-update tiap 30 detik
-    updateClock();
-    syncLiveZone();
-    fetchLivePrice();
-  </script>
-</body>
-</html>
+    const JOURNAL_KEY = 'xauusd_desk_v3_journal';
+    const els = {
+      wibClock: document.getElementById('wibClock'),
+      sessionBadge: document.getElementById('sessionBadge'),
+      livePrice: document.getElementById('livePrice'),
+      mtOffset: document.getElementById('mtOffset'),
+      spread: document.getElementById('spread'),
+      supLow: document.getElementById('supLow'),
+      supHigh: document.getElementById('supHigh'),
+      resLow: document.getElementById('resLow'),
+      resHigh: document.getElementById('resHigh'),
+      calibratedLabel: document.getElementById('calibratedLabel'),
+      zoneStatus: document.getElementById('zoneStatus'),
+      zoneBounds: document.getElementById('zoneBounds'),
+      zoneBias: document.getElementById('zoneBias'),
+      fillZoneBtn: document.getElementById('fillZoneBtn'),
+      direction: document.getElementById('direction'),
+      lot: document.getElementById('lot'),
+      balance: document.getElementById('balance'),
+      setupType: document.getElementById('setupType'),
+      targetRiskPct: document.getElementById('targetRiskPct'),
+      dailyTrades: document.getElementById('dailyTrades'),
+      entry: document.getElementById('entry'),
+      sl: document.getElementById('sl'),
+      tp: document.getElementById('tp'),
+      orderBanner: document.getElementById('orderBanner'),
+      orderBannerText: document.getElementById('orderBannerText'),
+      autoLotBtn: document.getElementById('autoLotBtn'),
+      fixTpBtn: document.getElementById('fixTpBtn'),
+      netRiskVal: document.getElementById('netRiskVal'),
+      netRiskSub: document.getElementById('netRiskSub'),
+      netRewardVal: document.getElementById('netRewardVal'),
+      netRewardSub: document.getElementById('netRewardSub'),
+      netRrVal: document.getElementById('netRrVal'),
+      netRrSub: document.getElementById('netRrSub'),
+      orderTypeVal: document.getElementById('orderTypeVal'),
+      autoLotVal: document.getElementById('autoLotVal'),
+      slDistVal: document.getElementById('slDistVal'),
+      tp1Val: document.getElementById('tp1Val'),
+      sopNews: document.getElementById('sopNews'),
+      sopHtf: document.getElementById('sopHtf'),
+      sopLtf: document.getElementById('sopLtf'),
+      sopRiskIcon: document.getElementById('sopRiskIcon'),
+      sopRiskLabel: document.getElementById('sopRiskLabel'),
+      verdictCard: document.getElementById('verdictCard'),
+      verdictBadge: document.getElementById('verdictBadge'),
+      verdictSummary: document.getElementById('verdictSummary'),
+      verdictReasons: document.getElementById('verdictReasons'),
+      copyPromptBtn: document.getElementById('copyPromptBtn'),
+      saveJournalBtn: document.getElementById('saveJournalBtn'),
+      journalCount: document.getElementById('journalCount'),
+      journalList: document.getElementById('journalList'),
+      clearJournalBtn: document.getElementById('clearJournalBtn'),
+      toggleTvBtn: document.getElementById('toggleTvBtn'),
+      tvWr
