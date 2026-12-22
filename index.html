@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>XAUUSD Desk v2.1 — Auto-Zone</title>
+  <title>XAUUSD Desk v2.2 — Live & Chart</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { background: #0b0f19; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; }
@@ -17,14 +17,42 @@
   <div class="card p-4 space-y-2">
     <div class="flex justify-between items-center">
       <div>
-        <h1 class="text-lg font-bold text-amber-400">XAUUSD Desk v2.1</h1>
-        <p class="text-xs text-slate-400">Auto-Zone + Stale Guard (22 Des 2026)</p>
+        <h1 class="text-lg font-bold text-amber-400">XAUUSD Desk v2.2</h1>
+        <p class="text-xs text-slate-400">Live Gold-API + TradingView + Auto-Zone</p>
       </div>
       <span id="sessionBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-900/60 text-emerald-300 border border-emerald-700/50">Memuat...</span>
     </div>
     <div class="flex justify-between text-xs text-slate-300 pt-1 border-t border-slate-800">
       <span id="wibClock">--:--:-- WIB</span>
-      <span id="newsAlert" class="text-amber-300">Waspada ±30m berita USD</span>
+      <span id="apiStatus" class="text-amber-300">Menghubungkan live...</span>
+    </div>
+  </div>
+
+  <!-- Chart TradingView Live -->
+  <div class="card overflow-hidden">
+    <div class="px-3 py-2 border-b border-slate-800 flex justify-between items-center">
+      <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Chart Live (XAUUSD M15)</span>
+      <span class="text-[10px] text-emerald-400">● TradingView</span>
+    </div>
+    <div class="tradingview-widget-container" style="height:300px;width:100%;">
+      <div id="tv_chart" style="height:100%;width:100%;"></div>
+      <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+      <script type="text/javascript">
+        new TradingView.widget({
+          "autosize": true,
+          "symbol": "OANDA:XAUUSD",
+          "interval": "15",
+          "timezone": "Asia/Jakarta",
+          "theme": "dark",
+          "style": "1",
+          "locale": "id",
+          "toolbar_bg": "#111827",
+          "enable_publishing": false,
+          "hide_top_toolbar": false,
+          "save_image": false,
+          "container_id": "tv_chart"
+        });
+      </script>
     </div>
   </div>
 
@@ -32,16 +60,16 @@
   <div class="card p-4 space-y-3">
     <div class="flex justify-between items-center">
       <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">1. Price Feed & Zona Dinamis</span>
-      <button onclick="syncLiveZone()" class="text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1 rounded-lg">Update Zona</button>
+      <button onclick="fetchLivePrice()" class="text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1 rounded-lg">↻ Live</button>
     </div>
     <div class="grid grid-cols-2 gap-2">
       <div>
         <label class="text-[11px] text-slate-400">Harga Live ($)</label>
-        <input id="livePrice" type="number" step="0.01" value="3592.60" class="w-full p-2 text-sm font-bold text-amber-300" />
+        <input id="livePrice" type="number" step="0.01" value="3592.60" class="w-full p-2 text-sm font-bold text-amber-300" oninput="syncLiveZone()" />
       </div>
       <div>
         <label class="text-[11px] text-slate-400">Kalibrasi MT (+/-)</label>
-        <input id="mtOffset" type="number" step="0.01" value="0" class="w-full p-2 text-sm" />
+        <input id="mtOffset" type="number" step="0.01" value="0" class="w-full p-2 text-sm" oninput="syncLiveZone()" />
       </div>
     </div>
     <div id="zoneBox" class="p-3 rounded-lg bg-slate-900 border border-slate-700 text-xs space-y-1">
@@ -139,8 +167,7 @@
   <script>
     const OLD_SUPPORT_LOW = 3625;
     const OLD_SUPPORT_HIGH = 3640;
-    const MAX_ENTRY_DRIFT = 15; // Batas selisih wajar Entry vs Live ($)
-
+    const MAX_ENTRY_DRIFT = 15;
     let currentZone = {};
 
     function updateClock() {
@@ -157,6 +184,29 @@
       else if (h >= 23 || h < 4) s = "NY Late Session";
       else if (h >= 4 && h < 6) s = "Rollover (Spread Lebar)";
       document.getElementById("sessionBadge").textContent = s;
+    }
+
+    // Fetch harga live otomatis dari gold-api.com
+    async function fetchLivePrice() {
+      const statusEl = document.getElementById("apiStatus");
+      statusEl.textContent = "Mengambil harga live...";
+      statusEl.className = "text-amber-300";
+      try {
+        const res = await fetch("https://api.gold-api.com/price/XAU");
+        if (!res.ok) throw new Error("API gagal");
+        const data = await res.json();
+        if (data && data.price) {
+          document.getElementById("livePrice").value = Number(data.price).toFixed(2);
+          const now = new Date();
+          const pad = n => String(n).padStart(2, "0");
+          statusEl.textContent = `Live OK (${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())})`;
+          statusEl.className = "text-emerald-400";
+          syncLiveZone();
+        }
+      } catch (e) {
+        statusEl.textContent = "Gagal auto-fetch (isi manual)";
+        statusEl.className = "text-rose-400";
+      }
     }
 
     function syncLiveZone() {
@@ -193,7 +243,6 @@
       document.getElementById("zoneBias").textContent = bias;
 
       evaluateAll();
-      localStorage.setItem("xau_desk_v21", JSON.stringify({ raw, offset, ts: Date.now() }));
     }
 
     function applyAutoSetup() {
@@ -238,7 +287,7 @@
         badge.textContent = "NO-GO";
         badge.className = "text-sm font-extrabold px-3 py-1 rounded-lg bg-rose-500/20 text-rose-300";
         card.className = "card p-4 space-y-2 border-2 border-rose-500/70";
-        reason.textContent = `VETO: Selisih Entry vs Live $${drift.toFixed(2)} (lebih dari batas $${MAX_ENTRY_DRIFT}). Klik "Isi dari Zona" untuk sinkronisasi.`;
+        reason.textContent = `VETO: Selisih Entry vs Live $${drift.toFixed(2)} (lebih dari batas $${MAX_ENTRY_DRIFT}). Klik "Isi dari Zona".`;
       } else if (checks === 4 && rr >= 2 && riskPct <= 1.0) {
         badge.textContent = "GO";
         badge.className = "text-sm font-extrabold px-3 py-1 rounded-lg bg-emerald-500/20 text-emerald-300";
@@ -271,8 +320,10 @@ Beri risiko utama secara singkat dan akhiri dengan keputusan: GO / WAIT / NO-GO.
     }
 
     setInterval(updateClock, 1000);
+    setInterval(fetchLivePrice, 30000); // Auto-update tiap 30 detik
     updateClock();
     syncLiveZone();
+    fetchLivePrice();
   </script>
 </body>
 </html>
